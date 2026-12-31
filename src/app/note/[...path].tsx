@@ -58,11 +58,6 @@ export default function NoteViewerScreen() {
   const [editStartContent, setEditStartContent] = useState("");
   const [editorMode, setEditorMode] = useState<EditorMode>("checking");
   const [isFinishing, setIsFinishing] = useState(false);
-  // True after going back has saved the note. The editor and its header
-  // buttons stay until the screen is gone: on Android, a change to the header
-  // buttons during the exit animation can crash react-native-screens.
-  const [isLeaving, setIsLeaving] = useState(false);
-  const showEditor = isEditing || isLeaving;
   const editorRef = useRef<NoteEditorHandle>(null);
   const [toast, setToast] = useState<{
     visible: boolean;
@@ -94,11 +89,8 @@ export default function NoteViewerScreen() {
     setEditorMode(mode);
   }, []);
 
-  /**
-   * Saves the editor's text. Returns true when editing has ended. Set
-   * `leaving` when the screen closes after the save.
-   */
-  const saveEdits = async (leaving = false): Promise<boolean> => {
+  /** Saves the editor's text. Returns true when editing has ended. */
+  const saveEdits = async (): Promise<boolean> => {
     const editor = editorRef.current;
     if (!editor || isFinishing) return false;
     setIsFinishing(true);
@@ -114,7 +106,6 @@ export default function NoteViewerScreen() {
         pendingChanges.add(notePath);
       }
       setIsEditing(false);
-      setIsLeaving(leaving);
       return true;
     } catch (err) {
       showToast("error", errorMessage(err, "Could not save the note"));
@@ -127,8 +118,12 @@ export default function NoteViewerScreen() {
   // Going back while editing saves first, like Done. If a save check fails,
   // the screen stays open with the review banner, so no text is lost.
   usePreventRemove(isEditing, ({ repeat }) => {
-    void saveEdits(true).then((saved) => {
-      if (saved) repeat();
+    void saveEdits().then((saved) => {
+      // Ending the edit changes the header buttons. Wait two frames so that
+      // change is not in the same native update as the screen removal: on
+      // Android, that combination crashes react-native-screens ("The
+      // specified child already has a parent").
+      if (saved) requestAnimationFrame(() => requestAnimationFrame(repeat));
     });
   });
 
@@ -176,26 +171,26 @@ export default function NoteViewerScreen() {
         }}
       />
       <Stack.Toolbar placement="right">
-        {!showEditor && (
+        {!isEditing && (
           <Stack.Toolbar.Button
             icon={isPinned ? toolbarIcons.unpin : toolbarIcons.pin}
             accessibilityLabel={isPinned ? "Unpin note" : "Pin note"}
             onPress={() => noteMetadata.setPinned(notePath, !isPinned)}
           />
         )}
-        {showEditor && editorMode === "rich" && (
+        {isEditing && editorMode === "rich" && (
           <Stack.Toolbar.Button
             icon={toolbarIcons.plainMarkdown}
             accessibilityLabel="Edit as plain markdown"
             onPress={() => void editorRef.current?.switchToPlain()}
           />
         )}
-        {showEditor ? (
+        {isEditing ? (
           <Stack.Toolbar.Button
             icon={toolbarIcons.done}
             variant="done"
             accessibilityLabel="Done editing"
-            disabled={isFinishing || isLeaving}
+            disabled={isFinishing}
             onPress={() => void saveEdits()}
           />
         ) : (
@@ -219,7 +214,7 @@ export default function NoteViewerScreen() {
             <Text style={styles.errorTitle}>Error</Text>
             <Text style={styles.errorMessage}>{error}</Text>
           </View>
-        ) : showEditor ? (
+        ) : isEditing ? (
           <NoteEditor
             ref={editorRef}
             initialMarkdown={editStartContent}
