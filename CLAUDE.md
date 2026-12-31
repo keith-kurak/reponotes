@@ -80,7 +80,10 @@ src/
 - On save, the rich output must survive a second round trip, and the visible text must not contain literal markdown characters; if a check fails, nothing is saved and the editor switches to plain mode with a banner
 - The Format menu hides Underline (`_x_` is italic in markdown) and Spoiler (`||x||` is not standard)
 - The viewer uses `hardSoftBreaks` because the rich editor writes Enter as a single newline
-- Android edits plain markdown only (`RICH_EDITING` in NoteEditor); the plain editor has `MarkdownToolbar`
+- The Android rich editor writes a blank line after a heading and between a paragraph and a list; `isSameMarkdown` ignores these two differences because the meaning is the same
+- On Android, notes with task lists open in the plain editor
+- The plain editor has `MarkdownToolbar`
+- Going back while editing saves, then waits two frames before the screen closes; a header button change in the same native update as the removal crashes react-native-screens on Android
 - In the plain editor, Enter on a list item continues the list (`findTypedNewline` + `continueListOnEnter`)
 
 ### Native UI (Expo UI)

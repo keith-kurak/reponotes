@@ -22,8 +22,7 @@ npx eas-cli@latest workflow:run .eas/workflows/dev-builds.yaml
 - Pull changes and deletions made outside the device
 - Sync never overwrites notes with local changes
 - Rendered markdown view (GitHub flavor: tables, task lists, code blocks) with enriched-markdown
-- iOS: rich text editing with enriched-markdown when a note can be saved without changes; plain markdown otherwise (code blocks, tables, blockquotes)
-- Android: plain markdown editing
+- Rich text editing with enriched-markdown when a note can be saved without changes; plain markdown otherwise (code blocks, tables, blockquotes, and task lists on Android)
 - Markdown keyboard toolbar in plain mode (H1–H3, bullet, checkbox, inline code, code block)
 - Enter continues bullet, checkbox and numbered lists (Enter on an empty item ends the list)
 - Markdown shortcuts in the rich editor (`# `, `- `, `1. `)

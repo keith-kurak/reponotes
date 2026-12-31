@@ -119,7 +119,11 @@ export default function NoteViewerScreen() {
   // the screen stays open with the review banner, so no text is lost.
   usePreventRemove(isEditing, ({ repeat }) => {
     void saveEdits().then((saved) => {
-      if (saved) repeat();
+      // Ending the edit changes the header buttons. Wait two frames so that
+      // change is not in the same native update as the screen removal: on
+      // Android, that combination crashes react-native-screens ("The
+      // specified child already has a parent").
+      if (saved) requestAnimationFrame(() => requestAnimationFrame(repeat));
     });
   });
 
