@@ -31,15 +31,55 @@ function dropBlankLinesAroundHeadings(markdown: string): string {
     .join("\n");
 }
 
+// A list item that can start directly after a paragraph line: a bullet or
+// "1." with text. Other numbers and empty items need the blank line.
+const LIST_START = /^([-+*]|1[.)])\s+\S/;
+const LIST_ITEM = /^\s*([-+*]|\d+[.)])(\s|$)/;
+// Lines that are not plain paragraph text: indented lines, blockquotes,
+// tables, and code fences.
+const NOT_PARAGRAPH = /^(\s|>|\||```|~~~)/;
+
 /**
- * True when two markdown strings differ only in trailing whitespace or in
- * blank lines next to headings.
+ * Removes blank lines between a top-level paragraph and the list after it.
+ * The list starts there with or without them, so the meaning is the same. The
+ * editor on Android writes one there; the editor on iOS does not. Blank lines
+ * inside or after a list do change the meaning, so they stay.
+ */
+function dropBlankLinesBeforeLists(markdown: string): string {
+  const result: string[] = [];
+  // True while the current block (lines since a blank line) is a paragraph.
+  let inParagraph = false;
+  let blanks: string[] = [];
+  for (const line of markdown.split("\n")) {
+    if (line.trim() === "") {
+      blanks.push(line);
+      continue;
+    }
+    if (!(inParagraph && LIST_START.test(line))) result.push(...blanks);
+    const startsBlock = blanks.length > 0 || result.length === 0;
+    blanks = [];
+    result.push(line);
+    inParagraph =
+      (startsBlock || inParagraph || ATX_HEADING.test(result.at(-2) ?? "")) &&
+      !LIST_ITEM.test(line) &&
+      !NOT_PARAGRAPH.test(line) &&
+      !ATX_HEADING.test(line);
+  }
+  return [...result, ...blanks].join("\n");
+}
+
+function comparable(markdown: string): string {
+  return dropBlankLinesBeforeLists(
+    dropBlankLinesAroundHeadings(normalize(markdown)),
+  );
+}
+
+/**
+ * True when two markdown strings differ only in trailing whitespace, in blank
+ * lines next to headings, or in blank lines between a paragraph and a list.
  */
 export function isSameMarkdown(a: string, b: string): boolean {
-  return (
-    dropBlankLinesAroundHeadings(normalize(a)) ===
-    dropBlankLinesAroundHeadings(normalize(b))
-  );
+  return comparable(a) === comparable(b);
 }
 
 /**
